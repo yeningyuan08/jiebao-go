@@ -1,0 +1,8 @@
+# KataGo 分析引擎默认配置（server 首次运行时复制到 data/analysis.cfg，
+# 设置面板可调整 numAnalysisThreads）
+# KataGo ≥1.15 用 numAnalysisThreads（analysis 模式并行局面数）与 numSearchThreads（每局面搜索线程）
+# v1.17 的 analysis 模式要求显式 nnMaxBatchSize（≥ numSearchThreads × numAnalysisThreads）
+numAnalysisThreads = 8
+numSearchThreads = 8
+nnMaxBatchSize = 64
+nnCacheSizePowerOfTwo = 20

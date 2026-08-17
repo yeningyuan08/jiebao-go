@@ -1,0 +1,21 @@
+{
+  "name": "jiebao-go",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -n shared,server,web -c blue,green,magenta \"npm:dev:shared\" \"npm:dev:server\" \"npm:dev:web\"",
+    "dev:shared": "npm run build -w @jiebao/shared -- --watch",
+    "dev:server": "npm run dev -w @jiebao/server",
+    "dev:web": "npm run dev -w @jiebao/web",
+    "build": "npm run build -w @jiebao/shared && npm run build -w @jiebao/server && npm run build -w @jiebao/web",
+    "test": "npm run test -w @jiebao/shared && npm run test -w @jiebao/server && npm run test -w @jiebao/web",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  },
+  "devDependencies": {
+    "concurrently": "^10.0.5"
+  }
+}

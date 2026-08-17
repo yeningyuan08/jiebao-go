@@ -1,0 +1,102 @@
+/* 棋盘（自绘 SVG）：木纹底色由 CSS 提供，参考 Kaya/OGS 风格 */
+.board-view {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1 / 1;
+  background: linear-gradient(135deg, #e0bd6d 0%, #dcb35c 40%, #c99b45 75%, #b98a3a 100%);
+  border-radius: 10px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+
+.board-view.interactive {
+  cursor: crosshair;
+}
+
+/* 网格线 */
+.board-line {
+  stroke: #3d2f1a;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+/* 星位点 */
+.board-star {
+  fill: #3d2f1a;
+}
+
+/* 坐标标注（文字小、灰色调） */
+.board-coord {
+  font-size: 22px;
+  fill: #6b5b33;
+  font-family: inherit;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+/* 最后落子红点 */
+.board-last-move {
+  fill: #d0342c;
+  stroke: rgba(255, 255, 255, 0.9);
+  stroke-width: 1.5;
+}
+
+/* 死子红叉 */
+.board-dead-mark {
+  stroke: #d0342c;
+  stroke-linecap: round;
+}
+
+/* 建议点色块 */
+.board-suggestion {
+  fill: rgba(46, 158, 91, 0.55);
+}
+
+/* hover 虚子（中性灰） */
+.board-hover {
+  fill: #5f5f5f;
+  fill-opacity: 0.55;
+}
+
+/* 禁入点：红圈提示 + 左右晃动 3 次 ~300ms */
+.forbidden-hint {
+  fill: rgba(211, 47, 47, 0.15);
+  stroke: #d0342c;
+}
+
+@keyframes board-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  11% {
+    transform: translateX(-14px);
+  }
+  22% {
+    transform: translateX(14px);
+  }
+  33% {
+    transform: translateX(-14px);
+  }
+  44% {
+    transform: translateX(14px);
+  }
+  55% {
+    transform: translateX(-14px);
+  }
+  66% {
+    transform: translateX(14px);
+  }
+  77% {
+    transform: translateX(-14px);
+  }
+}
+
+.shake {
+  animation: board-shake 300ms ease-in-out;
+  transform-box: fill-box;
+  transform-origin: center;
+}

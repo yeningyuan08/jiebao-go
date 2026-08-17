@@ -1,0 +1,17 @@
+{
+  "name": "洁宝 · 围棋 AI",
+  "short_name": "洁宝",
+  "description": "KataGo 本地引擎围棋对弈与复盘应用",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#1b2a41",
+  "theme_color": "#1b2a41",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
