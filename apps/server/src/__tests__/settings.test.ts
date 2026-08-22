@@ -89,16 +89,20 @@ describe('settings 缓存（M7 审查 Minor 4：WS 热路径不再每消息读�
     }
   })
 
-  it('writeSettings 落盘权限 0o600（M-4：API key 文件仅本人可读写）', () => {
-    const root = mkdtempSync(path.join(tmpdir(), 'jiebao-settings-'))
-    try {
-      writeSettings(root, { deepseekApiKey: 'sk-secret' })
-      const mode = statSync(settingsPath(root)).mode & 0o777
-      expect(mode).toBe(0o600)
-    } finally {
-      rmSync(root, { recursive: true, force: true })
-    }
-  })
+  // Windows 无 POSIX 权限位（0o600 语义由用户目录 ACL 承担），仅 POSIX 平台断言
+  it.skipIf(process.platform === 'win32')(
+    'writeSettings 落盘权限 0o600（M-4：API key 文件仅本人可读写）',
+    () => {
+      const root = mkdtempSync(path.join(tmpdir(), 'jiebao-settings-'))
+      try {
+        writeSettings(root, { deepseekApiKey: 'sk-secret' })
+        const mode = statSync(settingsPath(root)).mode & 0o777
+        expect(mode).toBe(0o600)
+      } finally {
+        rmSync(root, { recursive: true, force: true })
+      }
+    },
+  )
 })
 
 describe('getDeepseekApiKey', () => {

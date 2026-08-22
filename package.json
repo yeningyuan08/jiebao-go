@@ -12,7 +12,7 @@
     "dev:server": "npm run dev -w @jiebao/server",
     "dev:web": "npm run dev -w @jiebao/web",
     "build": "npm run build -w @jiebao/shared && npm run build -w @jiebao/server && npm run build -w @jiebao/web",
-    "test": "npm run test -w @jiebao/shared && npm run test -w @jiebao/server && npm run test -w @jiebao/web",
+    "test": "npm run build -w @jiebao/shared && npm run test -w @jiebao/shared && npm run test -w @jiebao/server && npm run test -w @jiebao/web",
     "typecheck": "npm run typecheck --workspaces --if-present"
   },
   "devDependencies": {

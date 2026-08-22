@@ -30,9 +30,10 @@
 
 - macOS（Apple Silicon，KataGo 官方 Metal 后端需要 GPU）
 - [Homebrew](https://brew.sh)（用于安装 KataGo）
+- Windows 10/11 x64（实验性支持，见下文 Windows 安装）
 - Node.js ≥ 20（本地在 v24 上开发验证）
 
-## 快速开始
+## 快速开始（macOS）
 
 ```bash
 # 1. 安装 KataGo（Apple Silicon 预编译，含 Metal 后端）
@@ -57,6 +58,34 @@ npm run start -w @jiebao/server   # 打开 http://127.0.0.1:3001
 ```
 
 首次运行会把 `scripts/analysis.cfg.example` 复制为 `data/analysis.cfg`（可按机器调整 `numAnalysisThreads`）。
+
+## Windows 安装
+
+下载 release 中的 `jiebao-v0.1.0-windows.zip`（含源码 + 依赖 + 构建产物，Windows 专用），解压后：
+
+```bat
+:: 1. 一键安装：检查 Node → 下载 KataGo 官方 OpenCL 构建 → 模型权重 → npm 依赖
+setup-windows.bat
+
+:: 2. 一键启动（构建 → 服务 → 自动打开浏览器）
+start-app.bat
+```
+
+- KataGo 采用官方 v1.16.0 OpenCL Windows 构建（最后提供 OpenCL 的版本，兼容 NVIDIA/AMD/Intel 显卡；v1.17 起 Windows 仅有 TensorRT/CUDA 构建）
+- OpenCL 需要显卡驱动；无独立显卡会退回 CPU 计算（较慢）
+- 引擎安装位置 `engine/katago.exe`（可用 `KATAGO_BIN` 环境变量指向其他路径，或替换成 TensorRT 构建）
+- Windows 支持为实验性：代码由 GitHub Actions 的 windows-latest 运行器持续验证（全量单测/类型检查/构建），引擎对弈表现未在实体 Windows GPU 上基准测试
+
+## 安装为独立应用（PWA）
+
+洁宝是一个可安装的 PWA——用 `start-app.sh`（macOS）或 `start-app.bat`（Windows）启动后，可以把 http://127.0.0.1:3001 安装成独立窗口应用（无浏览器地址栏）：
+
+- **Chrome / Edge**：地址栏右侧「安装」按钮（Windows 上会出现在开始菜单）
+- **Safari**：菜单栏「文件 → 添加到程序坞」（或分享 → 添加到程序坞）
+
+安装后像普通 App 一样启动（需要服务已在运行，即先执行一次启动脚本）。离线时页面仍能从本地缓存打开，但对弈/复盘依赖本地 KataGo 服务，需服务在线。
+
+> 说明：围棋引擎必须在本机进程运行，纯离线单文件 PWA 无法承载 KataGo，因此采用「可安装 PWA + 本地启动脚本」方案；启动脚本保证随时一键拉起。
 
 ## 安装为独立应用（PWA）
 
