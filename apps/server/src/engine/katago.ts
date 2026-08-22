@@ -4,6 +4,8 @@ import { createInterface } from 'node:readline'
 import type { ChildProcessWithoutNullStreams } from 'node:child_process'
 
 export interface KatagoOptions {
+  /** katago 可执行文件（跨平台解析结果；默认 'katago'） */
+  binary?: string
   modelPath: string
   configPath: string
   /** 经 -override-config 传入，每项一个参数 */
@@ -243,6 +245,7 @@ export class KatagoProcess extends EventEmitter {
   constructor(opts: KatagoOptions) {
     super()
     this.opts = {
+      binary: 'katago',
       playTimeoutMs: 5000,
       analysisTimeoutMs: 120000,
       log: () => {},
@@ -353,7 +356,7 @@ export class KatagoProcess extends EventEmitter {
 
     let proc: ChildProcessWithoutNullStreams
     try {
-      proc = spawn('katago', args, { stdio: ['pipe', 'pipe', 'pipe'] })
+      proc = spawn(this.opts.binary, args, { stdio: ['pipe', 'pipe', 'pipe'] })
     } catch (err) {
       this.onAttemptEnd(err instanceof Error ? err : new Error(String(err)))
       return

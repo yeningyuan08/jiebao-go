@@ -61,9 +61,56 @@ export function resolveModelPath(root: string, preferred?: string): string {
   )
 }
 
+/** 二进制解析的可注入依赖（测试用；默认取真实环境） */
+export interface ResolveBinaryOptions {
+  env?: NodeJS.ProcessEnv
+  platform?: NodeJS.Platform
+  /** PATH 探测实现；默认 spawnSync katago version */
+  probeOnPath?: (cmd: string) => boolean
+}
+
+/**
+ * katago 二进制解析（跨平台，按优先级）：
+ * 1. 环境变量 KATAGO_BIN 显式指定
+ * 2. 项目本地 engine/katago(.exe)（Windows 下 scripts/setup-windows.mjs 的解压位置）
+ * 3. PATH 上的 katago 命令（macOS brew / Windows 手工加入 PATH）
+ * 找不到抛平台化友好错误。
+ */
+export function resolveKatagoBinary(root: string, opts: ResolveBinaryOptions = {}): string {
+  const env = opts.env ?? process.env
+  const platform = opts.platform ?? process.platform
+  const exe = platform === 'win32' ? 'katago.exe' : 'katago'
+  const fromEnv = env.KATAGO_BIN
+  if (fromEnv && existsSync(fromEnv)) return fromEnv
+  const local = path.join(root, 'engine', exe)
+  if (existsSync(local)) return local
+  const probe =
+    opts.probeOnPath ??
+    ((cmd: string) => {
+      const result = spawnSync(cmd, ['version'], { encoding: 'utf8' })
+      return !result.error
+    })
+  if (probe(exe)) return exe
+  throw new Error(
+    platform === 'win32'
+      ? '找不到 katago.exe：请运行 node scripts/setup-windows.mjs 自动下载，或设置 KATAGO_BIN 环境变量指向 katago.exe'
+      : '找不到 katago 命令，请确认已安装并加入 PATH（brew install katago）',
+  )
+}
+
+/** 宽松版：解析失败退回平台默认命令名，交给引擎层崩溃重试兜底；友好报错由 probeKatago 负责 */
+export function resolveKatagoBinaryOrDefault(root: string, opts?: ResolveBinaryOptions): string {
+  try {
+    return resolveKatagoBinary(root, opts)
+  } catch {
+    return (opts?.platform ?? process.platform) === 'win32' ? 'katago.exe' : 'katago'
+  }
+}
+
 /** 服务端默认引擎选项 */
 export function defaultEngineOptions(root: string): KatagoOptions {
   return {
+    binary: resolveKatagoBinaryOrDefault(root),
     modelPath: resolveModelPath(root),
     configPath: ensureAnalysisConfig(root),
     log: (line) => console.error(`[katago] ${line}`),
@@ -71,19 +118,21 @@ export function defaultEngineOptions(root: string): KatagoOptions {
 }
 
 /**
- * katago 版本探测：解析版本行与 "Using Metal backend"；找不到命令抛友好错误。
+ * katago 版本探测：解析版本行与 "Using X backend"；找不到命令抛友好错误。
  * 注意：同步实现（spawnSync），裁决保留——调用方 `await probeKatago()` 亦兼容（await 同步值）。
  */
-export function probeKatago(): { version: string; backend: string } {
-  const result = spawnSync('katago', ['version'], { encoding: 'utf8' })
+export function probeKatago(root?: string): { version: string; binary: string; backend: string } {
+  const binary = resolveKatagoBinary(root ?? resolveProjectRoot())
+  const result = spawnSync(binary, ['version'], { encoding: 'utf8' })
   if (result.error) {
-    throw new Error('找不到 katago 命令，请确认已安装并加入 PATH（brew install katago）')
+    throw new Error(`找不到 katago 命令: ${binary}（${result.error.message}）`)
   }
   const text = `${result.stdout ?? ''}\n${result.stderr ?? ''}`
   const versionMatch = /KataGo v([\d.]+)/.exec(text)
   const backendMatch = /Using (.+?) backend/.exec(text)
   return {
     version: versionMatch?.[1] ?? 'unknown',
+    binary,
     backend: backendMatch?.[1]?.trim() ?? 'unknown',
   }
 }
