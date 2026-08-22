@@ -1,0 +1,52 @@
+# Windows 平台验证：真实 windows-latest 运行器上跑全量单测/typecheck/构建 + 脚本自检
+# 并产出「含 node_modules 的完整运行包」artifact，供 Windows release 使用
+name: Windows CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: 安装依赖
+        run: npm ci
+
+      - name: 全量单测
+        run: npm test
+
+      - name: 类型检查
+        run: npm run typecheck
+
+      - name: 生产构建
+        run: npm run build
+
+      - name: 脚本自检（start-app / setup-windows / 模型登记页解析）
+        run: |
+          node scripts/start-app.mjs --selfcheck
+          node scripts/setup-windows.mjs --selfcheck
+          node scripts/download-model.mjs --list
+
+      - name: 打包 Windows 运行包（源码 + node_modules + 构建产物）
+        if: github.ref == 'refs/heads/main'
+        shell: pwsh
+        run: |
+          # 显式列目录打包，避开 upload-artifact 对 .gitignore 的隐式过滤
+          Compress-Archive -Path package.json, package-lock.json, README.md, LICENSE, scripts, apps, packages, node_modules -DestinationPath jiebao-windows-bundle.zip
+
+      - name: 上传 Windows 运行包（release 用）
+        if: github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: jiebao-windows-bundle
+          path: jiebao-windows-bundle.zip
+          if-no-files-found: error
