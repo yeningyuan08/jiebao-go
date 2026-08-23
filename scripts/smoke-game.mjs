@@ -209,8 +209,9 @@ send({
     s.config.firstPlayer === 'W' && s.moves.length === 0 && s.config.initialStones.length === 2,
     `turn=${s.turn} engineThinking=${s.engineThinking}`,
   )
+  // 推进游标到已消费消息之后，避免快速到达的 engine.move 被重置的 base 跳过（高速引擎竞态）
+  base = msgs.indexOf(m) + 1
 }
-base = msgs.length
 {
   const em = await waitFor(msgs, base, (m) => m.type === 'engine.move', '引擎白首手')
   step(
@@ -431,7 +432,8 @@ console.log('\n== 3.5 点目计分（M5）==')
   // 1.5 重连补发（M5 审查 Minor 1）：scoring 快照补发给新连接
   {
     const conn2 = await connectWs()
-    const base2 = conn2.msgs.length
+    // 新连接从 0 开始扫：补发消息可能已随 open 同 tick 到达，避免被 base2 捕获时跳过
+    const base2 = 0
     const st2 = await waitFor(
       conn2.msgs,
       base2,
@@ -493,21 +495,25 @@ console.log('\n== 3.5 点目计分（M5）==')
 
   // 5. 白视角归一化实测（转交第 4 条）：同一定型局，人类执白先虚手 → 引擎黑应虚手（末手黑）
   //    → KataGo 自评视角为白，需归一化翻转才与自算一致（摆子局 firstPlayer 恒 W，人类先手）
+  // 本局人类执白（config 为上一局执黑配置，须显式用 'W'）
+  const whiteHuman = 'W'
   base = msgs.length
   send({ type: 'game.create', config: { ...config, playerColor: 'W', firstPlayer: 'B' } })
+  // 等稳定态（轮到人类且引擎不在思考），避免匹配"引擎即将开始思考"的瞬时 think=false 快照
   await waitFor(
     msgs,
     base,
-    (m) => m.type === 'game.state' && m.state.phase === 'playing' && !m.state.engineThinking,
-    '执白定型局就绪（人类先手）',
+    (m) => m.type === 'game.state' && m.state.phase === 'playing' && !m.state.engineThinking && m.state.turn === whiteHuman,
+    '执白定型局就绪（轮到人类）',
   )
   base = msgs.length
   send({ type: 'move.pass' }) // 人类白虚手
+  // 等引擎应手完成（末手黑、回到人类回合），再终局计算
   await waitFor(
     msgs,
     base,
-    (m) => m.type === 'game.state' && !m.state.engineThinking && m.state.moves.length === 2,
-    '引擎黑应虚手（末手黑）',
+    (m) => m.type === 'game.state' && !m.state.engineThinking && m.state.turn === whiteHuman && m.state.moves.length >= 3,
+    '引擎黑应虚手后回到人类回合',
   )
   {
     const lastM = [...msgs].reverse().find((m) => m.type === 'game.state').state
@@ -579,7 +585,8 @@ console.log('\n== 4. 复盘与变着（M6）==')
   // 1.5 重连补发（M6 审查 Important 1）：新连接收到全量 review.data + progress done===total
   {
     const conn2 = await connectWs()
-    const base2 = conn2.msgs.length
+    // 新连接从 0 开始扫：补发消息可能已随 open 同 tick 到达，避免被 base2 捕获时跳过
+    const base2 = 0
     const st2 = await waitFor(
       conn2.msgs,
       base2,
@@ -839,7 +846,8 @@ console.log('\n== 4.6 两档复盘（M8）==')
   send({ type: 'llm.commentary', scope: 'move', moveNumber: 1 })
   await waitFor(msgs, base, (m) => m.type === 'llm.done', 'move 讲解完成', 20_000)
   const conn2 = await connectWs()
-  const base2 = conn2.msgs.length
+  // 新连接从 0 开始扫：补发消息可能已随 open 同 tick 到达，避免被 base2 捕获时跳过
+  const base2 = 0
   const c2 = await waitFor(
     conn2.msgs,
     base2,
